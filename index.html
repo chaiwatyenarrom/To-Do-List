@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ชานชาลางาน:ระบบจัดการภารกิจวัฒนธรรมไทย</title>
+    
+    <style>
+        /* กำหนดโทนสีเอกลักษณ์ไทย (Thai Cultural Palette) */
+        :root {
+            /* โหมดกลางวัน: อิงสีขาวนวล (ศิลาดล) สีคราม และสีทองคำเปลว */
+            --bg-gradient: linear-gradient(135deg, #f7f5f0 0%, #e2ebf0 100%);
+            --text-color: #2c3e50;
+            --card-bg: #ffffff;
+            --primary-color: #1e3799; /* สีน้ำเงินครามหม้อห้อม */
+            --accent-color: #fa8231;  /* สีส้มอิฐดินเผา */
+            --gold-color: #f1c40f;    /* สีทองคำเปลว */
+            --border-color: #dcdde1;
+            
+            /* สีสำหรับระดับความสำคัญ */
+            --priority-high: #eb4d4b;   /* แดงชาด */
+            --priority-medium: #f39c12; /* เหลืองจำปา */
+            --priority-low: #2ecc71;    /* เขียวตองอ่อน */
+        }
+
+        /* ธีมโหมดกลางคืน (Dark Mode): อิงสีนิล (ดำสนิท) และสีน้ำเงินครามเข้ม */
+        [data-theme="dark"] {
+            --bg-gradient: linear-gradient(135deg, #111424 0%, #1c2035 100%);
+            --text-color: #f5f6fa;
+            --card-bg: #1e233d;
+            --primary-color: #4a69bd;
+            --accent-color: #ff7f50;
+            --gold-color: #fed330;
+            --border-color: #2f3640;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Kanit';
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 30px 15px;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* ส่วนหัวข้อ (Header) ตกแต่งด้วยลายเส้นขอบแบบไทยโมเดิร์น */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 3px double var(--gold-color);
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        section {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            border-top: 4px solid var(--primary-color); /* ขอบบนสีครามเพิ่มความภูมิฐาน */
+            transition: transform 0.2s;
+        }
+
+        section:hover {
+            transform: translateY(-2px); /* เอฟเฟกต์ยกตัวเล็กน้อย */
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* แดชบอร์ดสรุปผลไล่เฉดสีผ้าไหมไทย */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            padding: 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        /* ไล่สีเฉดไทยโทน */
+        .card.total { background: linear-gradient(135deg, #1e3799, #4a69bd); }    /* สีคราม */
+        .card.pending { background: linear-gradient(135deg, #e67e22, #f39c12); }  /* สีหมากสุก */
+        .card.completed { background: linear-gradient(135deg, #27ae60, #2ecc71); }/* สีเขียวใบตอง */
+        .card.urgent { background: linear-gradient(135deg, #c0392b, #e74c3c); }   /* สีแดงชาด */
+
+        .card span {
+            display: block;
+            font-size: 2rem;
+            margin-top: 5px;
+        }
+
+        .subject-tags span {
+            display: inline-block;
+            background-color: var(--border-color);
+            padding: 6px 12px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* ฟอร์มและปุ่มกดอินพุต */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+        input:focus, select:focus {
+            border-color: var(--gold-color);
+            outline: none;
+        }
+
+        /* ปุ่มสไตล์สีสันไทยโมเดิร์น */
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        button:hover { opacity: 0.9; transform: scale(1.02); }
+        
+        .btn-theme { background-color: var(--accent-color); color: white; }
+        .btn-success { background-color: var(--primary-color); color: white; width: 100%; }
+        .btn-danger { background-color: var(--priority-high); color: white; }
+        .btn-edit { background-color: var(--gold-color); color: #2c3e50; margin-right: 5px; }
+        .form-buttons { display: flex; gap: 10px; }
+        .hidden { display: none; }
+
+        /* ตัวกรองและค้นหาข้อมูล */
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        /* การ์ดรายการงานแยกสีตามระดับความสำคัญและสถานะ */
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .todo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        .todo-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-left: 6px solid #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+        /* แถบสีความสำคัญของงาน (สีไทยโทน) */
+        .todo-item.priority-สูง { border-left-color: var(--priority-high); }
+        .todo-item.priority-ปานกลาง { border-left-color: var(--priority-medium); }
+        .todo-item.priority-ต่ำ { border-left-color: var(--priority-low); }
+
+        /* งานที่ทำเสร็จแล้วจะเปลี่ยนเป็นสีจางลง */
+        .todo-item.status-completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+            background-color: var(--border-color);
+        }
+
+        .todo-actions {
+            margin-top: 15px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        /* การออกแบบที่รองรับมือถือ (Responsive) */
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            header { flex-direction: column; gap: 15px; text-align: center; }
+            .list-header { flex-direction: column; gap: 10px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏮 ชานชาลางาน (To-Do Space)</h1>
+            <button id="theme-toggle" class="btn-theme">🌓 เปลี่ยนธีมกลางวัน/กลางคืน</button>
+        </header>
+
+        <section class="dashboard-section">
+            <h2>📊 บัญชีสรุปภารกิจ</h2>
+            <div class="dashboard-grid">
+                <div class="card total">งานทั้งหมด<span id="dash-total">0</span></div>
+                <div class="card pending">ยังไม่เสร็จ<span id="dash-pending">0</span></div>
+                <div class="card completed">เสร็จสิ้นแล้ว<span id="dash-completed">0</span></div>
+                <div class="card urgent">🔥 เร่งด่วน (3 วัน)<span id="dash-urgent">0</span></div>
+            </div>
+            <div class="subject-report">
+                <h3>📚 จำแนกภารกิจรายวิชา</h3>
+                <div id="subject-list" class="subject-tags"></div>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <h2 id="form-title">📝 จารึกภารกิจใหม่</h2>
+            <form id="todo-form">
+                <input type="hidden" id="task-id">
+                <div class="form-group">
+                    <label for="task-name">ชื่องาน / การบ้าน:</label>
+                    <input type="text" id="task-name" required placeholder="เช่น สรุปประวัติศาสตร์ยุคสุโขทัย">
+                </div>
+                <div class="form-group">
+                    <label for="task-subject">วิชา:</label>
+                    <input type="text" id="task-subject" required placeholder="เช่น สังคมศึกษา, วิทย์, คณิต">
+                </div>
+                <div class="form-group">
+                    <label for="task-date">วันกำหนดส่ง (เดดไลน์):</label>
+                    <input type="date" id="task-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="task-priority">ระดับความเร่งด่วน:</label>
+                    <select id="task-priority">
+                        <option value="ต่ำ">🟢 ต่ำ (งานเบาบาง)</option>
+                        <option value="ปานกลาง">🟡 ปานกลาง (งานปานกลาง)</option>
+                        <option value="สูง">🔴 สูง (ด่วนที่สุด)</option>
+                    </select>
+                </div>
+                <div class="form-buttons">
+                    <button type="submit" id="btn-submit" class="btn-success">💾 บันทึกข้อความ</button>
+                    <button type="button" id="btn-cancel" class="btn-danger hidden">❌ ยกเลิกแก้ไข</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="filter-section">
+            <h2>🔍 ค้นหาและคัดกรอง</h2>
+            <div class="filter-grid">
+                <input type="text" id="search-input" placeholder="🔍 พิมพ์ค้นชื่องาน...">
+                <input type="text" id="filter-subject" placeholder="📚 พิมพ์กรองตามวิชา...">
+                <select id="filter-status">
+                    <option value="ทั้งหมด">🎯 ทุกสถานะ</option>
+                    <option value="ยังไม่ทำ">❌ ยังไม่ทำ</option>
+                    <option value="กำลังทำ">⏳ กำลังทำ</option>
+                    <option value="เสร็จแล้ว">✅ เสร็จแล้ว</option>
+                </select>
+                <select id="filter-priority">
+                    <option value="ทั้งหมด">⚠️ ทุกความสำคัญ</option>
+                    <option value="ต่ำ">🟢 ต่ำ</option>
+                    <option value="ปานกลาง">🟡 ปานกลาง</option>
+                    <option value="สูง">🔴 สูง</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="list-section">
+            <div class="list-header">
+                <h2>📋 กระดานรายการภารกิจ (เรียงตามกำหนดส่ง)</h2>
+                <button id="clear-completed" class="btn-danger">🗑️ ล้างงานที่เสร็จแล้วทั้งหมด</button>
+            </div>
+            <div id="todo-list" class="todo-grid">
+                </div>
+        </section>
+    </div>
+
+    <script>
+        // --- 1. ดึงข้อมูลจากความจำถาวร Local Storage ---
+        let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+        // ผูกตัวแปรกับ HTML Elements
+        const todoForm = document.getElementById('todo-form');
+        const taskIdInput = document.getElementById('task-id');
+        const taskNameInput = document.getElementById('task-name');
+        const taskSubjectInput = document.getElementById('task-subject');
+        const taskDateInput = document.getElementById('task-date');
+        const taskPrioritySelect = document.getElementById('task-priority');
+        const btnSubmit = document.getElementById('btn-submit');
+        const btnCancel = document.getElementById('btn-cancel');
+        const formTitle = document.getElementById('form-title');
+
+        const searchInput = document.getElementById('search-input');
+        const filterSubject = document.getElementById('filter-subject');
+        const filterStatus = document.getElementById('filter-status');
+        const filterPriority = document.getElementById('filter-priority');
+        const todoListContainer = document.getElementById('todo-list');
+        const clearCompletedBtn = document.getElementById('clear-completed');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+
+        // --- 2. ฟังก์ชันหลัก (Core Logic) ---
+
+        // ฟังก์ชันเก็บข้อมูลลงคลังเบราว์เซอร์
+        function saveToLocalStorage() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+            updateDashboard();
+            renderTodos();
+        }
+
+        // ฟังก์ชันประมวลผลกระดานแดชบอร์ด
+        function updateDashboard() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.status === 'เสร็จแล้ว').length;
+            const pending = total - completed;
+            
+            // ตรรกะหางานเร่งด่วน (ส่งภายใน 3 วัน)
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const threeDaysLater = new Date(today);
+            threeDaysLater.setDate(today.getDate() + 3);
+
+            const urgent = todos.filter(t => {
+                const dueDate = new Date(t.date);
+                return t.status !== 'เสร็จแล้ว' && dueDate >= today && dueDate <= threeDaysLater;
+            }).length;
+
+            // นำยอดสะสมไปหยอดแสดงผล
+            document.getElementById('dash-total').innerText = total;
+            document.getElementById('dash-pending').innerText = pending;
+            document.getElementById('dash-completed').innerText = completed;
+            document.getElementById('dash-urgent').innerText = urgent;
+
+            // นับจำนวนงานจำแนกรายวิชา
+            const subjectCount = {};
+            todos.forEach(t => {
+                subjectCount[t.subject] = (subjectCount[t.subject] || 0) + 1;
+            });
+
+            const subjectListContainer = document.getElementById('subject-list');
+            subjectListContainer.innerHTML = '';
+            for (const [subject, count] of Object.entries(subjectCount)) {
+                const span = document.createElement('span');
+                span.innerText = `📚 ${subject}: ${count} งาน`;
+                subjectListContainer.appendChild(span);
+            }
+        }
+
+        // ฟังก์ชันคัดกรองและนำข้อมูลมาวาดลงบนกระดานเว็บ
+        function renderTodos() {
+            todoListContainer.innerHTML = '';
+
+            // เรียงลำดับคิวงาน (กำหนดส่งใกล้สุดขึ้นก่อน)
+            let filteredTodos = [...todos].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            // ดึงค่าฟิลเตอร์
+            const searchText = searchInput.value.toLowerCase();
+            const subText = filterSubject.value.toLowerCase();
+            const statFilter = filterStatus.value;
+            const priorFilter = filterPriority.value;
+
+            // ตรวจสอบความสอดคล้องตามเงื่อนไขค้นหา
+            filteredTodos = filteredTodos.filter(item => {
+                const matchSearch = item.name.toLowerCase().includes(searchText);
+                const matchSubject = item.subject.toLowerCase().includes(subText);
+                const matchStatus = (statFilter === 'ทั้งหมด') || (item.status === statFilter);
+                const matchPriority = (priorFilter === 'ทั้งหมด') || (item.priority === priorFilter);
+                return matchSearch && matchSubject && matchStatus && matchPriority;
+            });
+
+            if (filteredTodos.length === 0) {
+                todoListContainer.innerHTML = '<p style="grid-column: 1/-1; text-align: center; padding:20px;">ว่างเว้นจากภารกิจในหมวดนี้ 🎏</p>';
+                return;
+            }
+
+            // สร้างโครงสร้าง HTML สำหรับการ์ดภารกิจแต่ละรายการ
+            filteredTodos.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `todo-item priority-${item.priority} ${item.status === 'เสร็จแล้ว' ? 'status-completed' : ''}`;
+                
+                const dateObj = new Date(item.date);
+                const formattedDate = dateObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+
+                itemDiv.innerHTML = `
+                    <div>
+                        <h3 style="color:var(--primary-color); margin-bottom:8px;">${item.name}</h3>
+                        <p>🔹 วิชา: ${item.subject}</p>
+                        <p>📅 กำหนดส่ง: ${formattedDate}</p>
+                        <p>⚠️ ความเร่งด่วน: ${item.priority}</p>
+                        <div style="margin-top: 10px;">
+                            <label>🔄 ปรับสถานะ: </label>
+                            <select onchange="changeStatus('${item.id}', this.value)" style="width:auto; display:inline-block; padding:3px;">
+                                <option value="ยังไม่ทำ" ${item.status === 'ยังไม่ทำ' ? 'selected' : ''}>❌ ยังไม่ทำ</option>
+                                <option value="กำลังทำ" ${item.status === 'กำลังทำ' ? 'selected' : ''}>⏳ กำลังทำ</option>
+                                <option value="เสร็จแล้ว" ${item.status === 'เสร็จแล้ว' ? 'selected' : ''}>✅ เสร็จแล้ว</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="todo-actions">
+                        <button class="btn-edit" onclick="editTask('${item.id}')">✏️ แก้ไข</button>
+                        <button class="btn-danger" onclick="deleteTask('${item.id}')">🗑️ ลบ</button>
+                    </div>
+                `;
+                todoListContainer.appendChild(itemDiv);
+            });
+        }
+
+        // --- 3. ฟังก์ชันระบบจัดการปุ่ม (Action Handling) ---
+
+        // ฟังก์ชันเมื่อกดปุ่มส่งฟอร์มข้อมูลภารกิจ
+        todoForm.addEventListener('submit', (e) => {
+            e.preventDefault(); // ระงับการรีเฟรชหน้าต่างเบราว์เซอร์
+
+            const id = taskIdInput.value;
+            const taskData = {
+                id: id || Date.now().toString(), // หากเป็นงานใหม่ให้จับเวลาปัจจุบันมาเป็น ID ประจำตัว
+                name: taskNameInput.value,
+                subject: taskSubjectInput.value,
+                date: taskDateInput.value,
+                priority: taskPrioritySelect.value,
+                status: id ? todos.find(t => t.id === id).status : 'ยังไม่ทำ'
+            };
+
+            if (id) {
+                todos = todos.map(t => t.id === id ? taskData : t); // แทนที่ข้อมูลเก่ากรณีแก้ไข
+                resetForm();
+            } else {
+                todos.push(taskData); // เติมเข้าอาร์เรย์ในกรณีเป็นรายการใหม่
+            }
+
+            todoForm.reset();
+            saveToLocalStorage();
+        });
+
+        // สลับเปลี่ยนหมวดหมู่สถานะ
+        window.changeStatus = function(id, newStatus) {
+            todos = todos.map(t => t.id === id ? { ...t, status: newStatus } : t);
+            saveToLocalStorage();
+        };
+
+        // หยิบข้อมูลงานเก่ามาสวมคืนฟอร์มกรอกเพื่อเตรียมแก้ไข
+        window.editTask = function(id) {
+            const task = todos.find(t => t.id === id);
+            if (!task) return;
+
+            taskIdInput.value = task.id;
+            taskNameInput.value = task.name;
+            taskSubjectInput.value = task.subject;
+            taskDateInput.value = task.date;
+            taskPrioritySelect.value = task.priority;
+
+            formTitle.innerText = "✏️ แก้ไขจารึกภารกิจ";
+            btnSubmit.innerText = "💾 อัปเดตข้อมูล";
+            btnCancel.classList.remove('hidden');
+        };
+
+        btnCancel.addEventListener('click', resetForm);
+
+        function resetForm() {
+            todoForm.reset();
+            taskIdInput.value = '';
+            formTitle.innerText = "📝 จารึกภารกิจใหม่";
+            btnSubmit.innerText = "💾 บันทึกข้อความ";
+            btnCancel.classList.add('hidden');
+        }
+
+        // ลบข้อมูลรายรายการ
+        window.deleteTask = function(id) {
+            if (confirm('ยืนยันที่จะลบภารกิจนี้ออกจากบัญชีหรือไม่?')) {
+                todos = todos.filter(t => t.id !== id);
+                saveToLocalStorage();
+            }
+        };
+
+        // ล้างข้อมูลงานที่เสร็จสมบูรณ์แล้วทั้งหมดออกไป
+        clearCompletedBtn.addEventListener('click', () => {
+            if (confirm('ต้องการกวาดล้างภารกิจที่สำเร็จเสร็จสิ้นแล้วทั้งหมดใช่หรือไม่?')) {
+                todos = todos.filter(t => t.status !== 'เสร็จแล้ว');
+                saveToLocalStorage();
+            }
+        });
+
+        // เปิดระบบตรวจจับความเปลี่ยนแปลงของช่องค้นหาตัวกรอง
+        searchInput.addEventListener('input', renderTodos);
+        filterSubject.addEventListener('input', renderTodos);
+        filterStatus.addEventListener('change', renderTodos);
+        filterPriority.addEventListener('change', renderTodos);
+
+        // ระบบเปลี่ยนชุดสีธีมสลับกลางวัน/กลางคืน
+        themeToggleBtn.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        });
+
+        // โหลดธีมสีที่เคยจดจำไว้และวาดตารางงวดแรกตอนเข้าหน้าเว็บ
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateDashboard();
+        renderTodos();
+    </script>
+</body>
+</html>
